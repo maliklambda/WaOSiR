@@ -4,7 +4,7 @@
 #![test_runner(os_in_rust::test_runner)]
 #![reexport_test_harness_main = "test_main"]
 
-use os_in_rust::println;
+use os_in_rust::{init, println};
 
 #[test_case]
 pub fn trivial_assertion() {
@@ -15,6 +15,13 @@ pub fn trivial_assertion() {
 pub extern "C" fn _start() -> ! {
     println!("Hello {} World", "my");
     println!();
+
+    // Initialize IDT
+    init();
+
+    // Cause breakpoint exception via int3
+    x86_64::instructions::interrupts::int3();
+
     #[cfg(test)]
     test_main();
     panic!("ARARAWAAAAARgHHHG");
