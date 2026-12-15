@@ -15,6 +15,8 @@ pub mod vga_buffer;
 pub fn init() {
     gdt::init_gdt();
     interrupts::init_idt();
+    unsafe { interrupts::PICS.lock().initialize() };
+    x86_64::instructions::interrupts::enable();
 }
 
 /// Trait for test functions.
@@ -49,7 +51,7 @@ pub fn test_panic_handler(info: &PanicInfo) -> ! {
     serial_println!("[Failure]\n");
     serial_println!("Error: {}", info);
     exit_qemu(QemuExitCode::Failure);
-    loop {}
+    hlt_loop();
 }
 
 /// Entry point for `cargo test`
@@ -58,7 +60,7 @@ pub fn test_panic_handler(info: &PanicInfo) -> ! {
 pub extern "C" fn _start() -> ! {
     init(); // init IDT
     test_main();
-    loop {}
+    hlt_loop()
 }
 
 #[cfg(test)]
@@ -85,5 +87,11 @@ pub fn exit_qemu(exit_code: QemuExitCode) {
         // 0xf4 = iobase of test-qemu. See Cargo.toml for setting of iobase
         let mut port = Port::new(0xf4);
         port.write(exit_code as u32);
+    }
+}
+
+pub fn hlt_loop() -> ! {
+    loop {
+        x86_64::instructions::hlt();
     }
 }
